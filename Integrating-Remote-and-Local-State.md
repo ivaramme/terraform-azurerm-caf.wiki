@@ -1,13 +1,23 @@
-The file that is responsible for merging the local and remote state is `locals.combined_objects.tf`. This guide comprises the `Application` section which shows how to use the combined object in a module and the `Background` section which shows
+# Why?
+
+Because to the design of the CAF framework there's an expectation around component reusability and segregation due to security. This means that resources are expected to be created at the same or different levels and in different landing zones.
+
+The `combined_object` pattern provides a way to access objects of a certain resource type regardless of where they were created by merging local objects (to the current landing zone) with objects referenced in other landing zones (external `.tfstate` files).
+
+# How does it work?
+
+Globally, the file `locals.combined_objects.tf` is responsible of merging the local and remote states. This file contains references to multiple combined objects based on the resource types.
+
+# Example
+
+This guide comprises the `Application` section which shows how to use the combined object in a context of an example module and the `Background` section which explains how this data is accessible.
 
 1. [Application](#Application)
 2. [Background](#Background)
 
 # Application <a name="Application"></a>
 
-This seciton covers the pattern on how to use the combined_object in the module.
-
-First, understand the attributes provided by the `resource_groups` object. These attributes are:
+To use the `combined_object` pattern in this example module, first, lets understand the attributes provided inside the `resource_groups` object. These attributes are:
 
 1. name
 2. location
@@ -17,9 +27,7 @@ First, understand the attributes provided by the `resource_groups` object. These
 
 ## Referencing attributes from the `resource_groups` object
 
-For example, a module may require any combination of the `id`, `tags`, `location`, and `name` attributes. We opt to destructure the combined objects at the resource level. Example:
-
-At the root level, pass in the entire combined object for resource groups
+For example, a module may require any combination of the `id`, `tags`, `location`, and `name` attributes. We opt to de-structure the combined objects at the resource level by passing the combined object `local.combined_objects_resource_groups` at the root level as the value for the `resource_groups` variable:
 
 ```terraform
 module "example" {
@@ -34,14 +42,14 @@ module "example" {
 }
 ```
 
-Then in the `modules` directory, for that specific resource, create a `variables.tf` that expects this `resource_groups` object
+Then in the `modules` directory, for this specific resource, create a `variables.tf` that expects this `resource_groups` object
 
 ```terraform
 variable "resource_groups" {
 }
 ```
 
-Then destructure this variable in the resource's `.tf` file. In the example below, the `resource_group_name` and `location` are extracted from `var.resource_groups`
+Then de-structure this variable in the resource's `.tf` file. In the example below, the `resource_group_name` and `location` are extracted from `var.resource_groups`
 
 ```terraform
 resource_group_name = coalesce(
@@ -58,13 +66,15 @@ location = coalesce(
 )
 ```
 
-# Background <a name="Background"></a>
+## Background <a name="Background"></a>
 
-We use the `combined_objects_resource_groups` to illustrate how the local state is combined with the remote state to create the combined object.
+To use the `combined_object` pattern in this example, we'll inspect three files and discover how the local state is combined with the remote state. These files are located in the root directory of the repository.
 
-## locals.combined_objects.tf
+## Combined objects located in `locals.combined_objects.tf`
 
-The relevant snippet shows that `combined_objects_resource_groups` merges the local state that comes from `local.resource_groups` with the remote state that comes from `var.remote_objects.resource_groups`.
+Inside `locals.combined_objects.tf` you can find all the combined objects for each resource type that are available.
+
+For the context of this example, the relevant snippet defines `combined_objects_resource_groups` and merges the local state that comes from `local.resource_groups` with the remote state that comes from `var.remote_objects.resource_groups`.
 
 ```terraform
 locals {
@@ -77,23 +87,23 @@ locals {
 }
 ```
 
-## resource_groups.tf
+## Remote Objects located in `variables.tf`
 
-This module initialize the resource groups and stores the outputs in the `locals`. This is how `locals.combined_objects.tf` can reference the local resource groups by using `local.resource_groups`.
-
-```terraform
-locals {
-  resource_groups = merge(module.resource_groups, module.resource_group_reused)
-}
-```
-
-## variables.tf
-
-The remote objects is initialized here. This is how `locals.combined_objects.tf` can reference the remote resource groups by using `var.remote_objects.resource_groups`. This variable has its values injected behind the scenes by the `caf_launchpad` or landing zone.
+The remote objects is defined and initialized here. This is how `locals.combined_objects.tf` can reference the remote resource groups by using `var.remote_objects.resource_groups`. This variable has its values injected behind the scenes by the `caf_launchpad` or landing zone.
 
 ```terraform
 variable "remote_objects" {
   description = "Remote objects is used to allow the landing zone to retrieve remote tfstate objects and pass them to the caf module"
   default     = {}
+}
+```
+
+## Local Objects located in `resource_groups.tf`
+
+This module initializes the resource groups and stores the outputs in the `locals` namespace. This is how `locals.combined_objects.tf` can reference the local resource groups by using `local.resource_groups`.
+
+```terraform
+locals {
+  resource_groups = merge(module.resource_groups, module.resource_group_reused)
 }
 ```
