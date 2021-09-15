@@ -1,6 +1,6 @@
 # What?
 
-Part of the advantages behind the design of CAF is the capability around the reusability of components that are segregated in different landing zones or levels. These objects are persisted in `tfstate` files.
+Part of the advantages behind the design of CAF is the to segregate and reuse components different landing zones or levels. These objects are persisted in `tfstate` files inside the launchpad.
 
 The `combined_object` pattern provides a way to access objects of a certain resource type regardless of where they were created by merging local objects (to the current landing zone) with objects referenced in other landing zones (external `.tfstate` files).
 
