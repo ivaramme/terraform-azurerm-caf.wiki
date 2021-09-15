@@ -1,0 +1,16 @@
+title Working with Remote tfstates
+
+Rover (plan/apply/destroy) -> Variable Files: Process tfvars from folder
+Variable Files -> caf_solution Module: Set the variables
+note left of "caf_solution Module": Rover entry point
+caf_solution Module -> caf_solution Module: Load remote tfstates
+caf_solution Module -> caf_solution Module: Retrieve remote objects
+caf_solution Module -> caf_solution Module: Combine by Resource Type
+caf_solution Module -> Azure CAF Module: Set the variables
+caf_solution Module -> Azure CAF Module: Inject Remote Objects
+Azure CAF Module -> Azure CAF Module: Process variables into locals.tf
+Azure CAF Module -> Azure CAF Module: Combine local and remote in combined_objects
+
+loop for_each locals.[variable_type] not {}
+Azure CAF Module -> Azure CAF sub-modules: for_each resource type create resources
+end

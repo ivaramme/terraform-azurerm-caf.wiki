@@ -1,0 +1,11 @@
+title Working with caf_launchpad Module
+
+Rover (plan/apply/destroy) -> Variable Files: Process tfvars from folder
+Variable Files -> caf_launchpad Module: Set the variables
+caf_launchpad Module -> Azure CAF Module: Set the variables
+Azure CAF Module -> Azure CAF Module: Process variables into locals.tf
+Azure CAF Module -> Azure CAF Module: Combine local and remote in combined_objects
+
+loop for_each locals.[variable_type] not {}
+Azure CAF Module -> Azure CAF sub-modules: for_each resource type create resources
+end
